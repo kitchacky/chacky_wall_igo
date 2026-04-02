@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>壁囲碁 — How to Play</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #04080f;
+  --bg2:       #060c16;
+  --surface:   #091220;
+  --surface2:  #0c1828;
+  --border:    #122030;
+  --border2:   #1a2e44;
+  --blue:      #2a8fd4;
+  --blue-dim:  #1a5880;
+  --blue-hi:   #5bbef5;
+  --blue-glow: rgba(42,143,212,0.15);
+  --p1:        #d45068;
+  --p1-glow:   rgba(212,80,104,0.6);
+  --p2:        #2ab4e8;
+  --p2-glow:   rgba(42,180,232,0.6);
+  --wall:      #a8c0d8;
+  --wall-glow: rgba(168,192,216,0.5);
+  --text:      #b8d0e8;
+  --text-mid:  #6888a8;
+  --text-dim:  #2e4460;
+  --cs: 44px;
+  --wt: 5px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Noto Sans JP',sans-serif; font-weight:300;
+  overflow-x:hidden; line-height:1.7;
+}
+
+/* ─────── HERO ─────── */
+.hero{
+  min-height:100svh; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  text-align:center; padding:60px 24px; position:relative; overflow:hidden;
+}
+.hero-bg{
+  position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(42,143,212,0.08) 0%, transparent 65%),
+    radial-gradient(ellipse 35% 35% at 12% 88%, rgba(42,143,212,0.04) 0%, transparent 55%),
+    radial-gradient(ellipse 35% 35% at 88% 12%, rgba(42,143,212,0.04) 0%, transparent 55%);
+}
+.hero-grid{
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(42,143,212,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(42,143,212,0.04) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 70% 70% at 50% 50%, black 10%, transparent 72%);
+}
+.hero-eyebrow{
+  font-size:10px; letter-spacing:6px; text-transform:uppercase;
+  color:var(--blue); margin-bottom:24px;
+  opacity:0; animation:fadeUp .7s .1s forwards;
+}
+.hero-title{
+  font-family:'Shippori Mincho B1',serif;
+  font-size:clamp(56px,12vw,116px); font-weight:800;
+  letter-spacing:.18em; line-height:1; color:var(--text);
+  opacity:0; animation:fadeUp .7s .25s forwards;
+}
+.hero-divider{
+  width:36px; height:1px; background:var(--blue-dim);
+  margin:28px auto;
+  opacity:0; animation:fadeUp .7s .4s forwards;
+}
+.hero-sub{
+  font-size:13px; color:var(--text-mid); letter-spacing:3px;
+  margin-bottom:18px;
+  opacity:0; animation:fadeUp .7s .5s forwards;
+}
+.hero-desc{
+  max-width:460px; font-size:14px; line-height:2.1; color:var(--text-mid);
+  margin-bottom:48px;
+  opacity:0; animation:fadeUp .7s .65s forwards;
+}
+.hero-cta{
+  display:inline-flex; align-items:center; gap:10px;
+  padding:13px 36px; border:1px solid var(--blue-dim);
+  color:var(--blue-hi); font-size:13px; font-weight:500;
+  letter-spacing:2px; text-decoration:none; border-radius:2px;
+  transition:all .22s;
+  opacity:0; animation:fadeUp .7s .8s forwards;
+}
+.hero-cta:hover{background:var(--blue-glow); border-color:var(--blue); color:#fff;}
+.scroll-hint{
+  position:absolute; bottom:30px;
+  font-size:9px; letter-spacing:4px; color:var(--text-dim);
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  opacity:0; animation:fadeUp .7s 1.05s forwards;
+}
+.scroll-hint::after{
+  content:''; width:1px; height:28px;
+  background:linear-gradient(var(--blue-dim), transparent);
+}
+
+/* ─────── 共通 ─────── */
+.section{max-width:860px; margin:0 auto; padding:96px 24px;}
+.eyebrow{font-size:10px; letter-spacing:5px; color:var(--blue); margin-bottom:14px; display:block;}
+.sec-title{
+  font-family:'Shippori Mincho B1',serif;
+  font-size:clamp(22px,4vw,36px); font-weight:700;
+  line-height:1.4; margin-bottom:18px; color:var(--text);
+}
+.sec-body{font-size:14px; line-height:2.1; color:var(--text-mid); max-width:540px;}
+.badge{
+  display:inline-block; margin-top:18px;
+  font-size:11px; letter-spacing:1px; color:var(--blue);
+  border:1px solid var(--blue-dim); border-radius:2px; padding:4px 12px;
+}
+strong.hl{color:var(--text); font-weight:500;}
+
+/* ─────── ルールカード ─────── */
+.rule-grid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:1px; margin-top:52px; border:1px solid var(--border);
+}
+.rule-card{
+  background:var(--surface); padding:26px 22px; transition:background .2s;
+}
+.rule-card:hover{background:var(--surface2);}
+.rule-num{font-size:9px; letter-spacing:3px; color:var(--blue-dim); margin-bottom:10px; display:block;}
+.rule-name{font-size:14px; font-weight:500; margin-bottom:8px; color:var(--text);}
+.rule-desc{font-size:12px; line-height:1.9; color:var(--text-mid);}
+
+/* ─────── デモセクション ─────── */
+.demo-wrap{
+  background:var(--bg2);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.demo-inner{
+  max-width:860px; margin:0 auto; padding:76px 24px;
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:52px; align-items:center;
+}
+.demo-inner.flip{direction:rtl;}
+.demo-inner.flip > *{direction:ltr;}
+@media(max-width:660px){
+  .demo-inner,.demo-inner.flip{grid-template-columns:1fr; direction:ltr;}
+}
+.demo-board-wrap{display:flex; justify-content:center;}
+.mini-board{
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:6px; padding:10px;
+  box-shadow:0 4px 28px rgba(0,0,0,.45);
+}
+
+/* ─────── フロー ─────── */
+.flow-list{margin-top:40px; border:1px solid var(--border); border-radius:4px; overflow:hidden;}
+.flow-item{
+  display:flex; align-items:flex-start; gap:16px;
+  padding:20px 22px; border-bottom:1px solid var(--border);
+  background:var(--surface); transition:background .18s;
+}
+.flow-item:last-child{border-bottom:none;}
+.flow-item:hover{background:var(--surface2);}
+.flow-icon{
+  width:34px; height:34px; flex-shrink:0;
+  border:1px solid var(--border2); border-radius:4px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; background:var(--bg2);
+}
+.flow-title{font-size:13px; font-weight:500; margin-bottom:3px; color:var(--text);}
+.flow-desc{font-size:12px; color:var(--text-mid); line-height:1.8;}
+
+/* ─────── スコア比較 ─────── */
+.score-compare{
+  display:grid; grid-template-columns:1fr auto 1fr;
+  gap:18px; align-items:center; margin-top:48px;
+}
+.score-box{
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:4px; padding:28px 16px; text-align:center;
+}
+.score-num{
+  font-family:'Shippori Mincho B1',serif;
+  font-size:52px; font-weight:700; line-height:1; margin-bottom:6px;
+}
+.score-lbl{font-size:11px; color:var(--text-mid); letter-spacing:2px;}
+.vs-text{
+  font-family:'Shippori Mincho B1',serif;
+  font-size:20px; color:var(--text-dim); text-align:center;
+}
+
+/* ─────── CTA ─────── */
+.cta-section{
+  padding:120px 24px; text-align:center; position:relative; overflow:hidden;
+}
+.cta-section::before{
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse 50% 55% at 50% 50%, rgba(42,143,212,0.055), transparent);
+}
+.cta-title{
+  font-family:'Shippori Mincho B1',serif;
+  font-size:clamp(30px,6vw,62px); font-weight:800;
+  line-height:1.3; margin-bottom:18px; color:var(--text); position:relative;
+}
+.cta-sub{font-size:13px; color:var(--text-mid); letter-spacing:2px; margin-bottom:48px;}
+.cta-btn{
+  display:inline-flex; align-items:center; gap:12px;
+  padding:15px 48px; background:var(--blue); color:#fff;
+  font-weight:500; font-size:13px; letter-spacing:2px;
+  text-decoration:none; border-radius:2px; transition:all .22s;
+  box-shadow:0 0 36px rgba(42,143,212,0.2);
+}
+.cta-btn:hover{background:var(--blue-hi); transform:translateY(-2px); box-shadow:0 8px 36px rgba(42,143,212,0.32);}
+.cta-arrow{transition:transform .2s;}
+.cta-btn:hover .cta-arrow{transform:translateX(4px);}
+
+footer{
+  border-top:1px solid var(--border); padding:26px 24px;
+  text-align:center; font-size:11px; color:var(--text-dim); letter-spacing:1px;
+}
+
+/* ─────── アニメーション ─────── */
+@keyframes fadeUp{
+  from{opacity:0; transform:translateY(14px);}
+  to{opacity:1; transform:translateY(0);}
+}
+.reveal{opacity:0; transform:translateY(20px); transition:opacity .6s ease,transform .6s ease;}
+.reveal.visible{opacity:1; transform:none;}
+.d1{transition-delay:.07s;} .d2{transition-delay:.14s;}
+.d3{transition-delay:.21s;} .d4{transition-delay:.28s;}
+
+/* デモ用 */
+@keyframes piecePop{
+  from{opacity:0; transform:scale(0.65);}
+  to{opacity:1; transform:scale(1);}
+}
+@keyframes arrowFade{
+  0%,15%{opacity:0;} 30%,70%{opacity:0.9;} 85%,100%{opacity:0;}
+}
+@keyframes wallAppear{
+  0%,10%{opacity:0;} 25%,75%{opacity:1;} 90%,100%{opacity:0;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ HERO ══════════ -->
+<section class="hero" style="max-width:100%;padding-left:0;padding-right:0;">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <p class="hero-eyebrow">The Devil's Plan — Original Board Game</p>
+  <h1 class="hero-title">壁囲碁</h1>
+  <div class="hero-divider"></div>
+  <p class="hero-sub">知略と封鎖の陣取り戦</p>
+  <p class="hero-desc">
+    コマを動かし、壁を立てる。<br>
+    相手より広い領地を確保した者が勝者となる<br>
+    2人用ストラテジーゲーム。
+  </p>
+  <a href="#play" class="hero-cta">プレイする <span class="cta-arrow">→</span></a>
+  <div class="scroll-hint">SCROLL</div>
+</section>
+
+
+<!-- ══════════ OVERVIEW ══════════ -->
+<section class="section reveal">
+  <span class="eyebrow">Overview</span>
+  <h2 class="sec-title">7×7の盤上で繰り広げられる<br>知略の陣取り戦</h2>
+  <p class="sec-body">
+    壁囲碁は、Netflix番組「The Devil's Plan」シーズン2に登場したオリジナルボードゲームです。
+    コマの移動と壁の設置を組み合わせ、相手を封じながら自分の領地を広げていきます。
+    シンプルなルールの中に、深い戦略性が宿っています。
+  </p>
+
+  <div class="rule-grid">
+    <div class="rule-card reveal d1">
+      <span class="rule-num">RULE 01</span>
+      <p class="rule-name">7×7のボード</p>
+      <p class="rule-desc">49マスのグリッド上で2人が対戦。各プレイヤーが4個ずつのコマを持ちます。</p>
+    </div>
+    <div class="rule-card reveal d2">
+      <span class="rule-num">RULE 02</span>
+      <p class="rule-name">移動と壁の設置</p>
+      <p class="rule-desc">毎ターン、コマを1〜2マス動かしたあと、移動先の周囲に壁を1枚設置します。</p>
+    </div>
+    <div class="rule-card reveal d3">
+      <span class="rule-num">RULE 03</span>
+      <p class="rule-name">領地の確定</p>
+      <p class="rule-desc">壁で囲まれたエリアに一方のコマだけが存在するとき、そのエリアが領地として確定します。</p>
+    </div>
+    <div class="rule-card reveal d4">
+      <span class="rule-num">RULE 04</span>
+      <p class="rule-name">広い領地が勝利</p>
+      <p class="rule-desc">全エリアが確定した時点でゲーム終了。合計マス数が多いプレイヤーの勝利です。</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════ DEMO 1: セットアップ ══════════ -->
+<div class="demo-wrap">
+  <div class="demo-inner reveal">
+    <div>
+      <span class="eyebrow">Step 01 — Setup</span>
+      <h2 class="sec-title">セットアップ</h2>
+      <p class="sec-body">
+        最初に四隅の内側にコマが2個ずつ配置されます。
+        その後、<strong class="hl">先手→後手→後手→先手</strong> の順に
+        追加コマを2個ずつ配置。計4個のコマでゲームが始まります。
+      </p>
+      <span class="badge">各プレイヤー 4コマ</span>
+    </div>
+    <div class="demo-board-wrap">
+      <div class="mini-board">
+        <svg id="demo-setup" width="308" height="308" viewBox="0 0 308 308"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════ DEMO 2: 移動 ══════════ -->
+<div class="demo-wrap" style="background:var(--bg);">
+  <div class="demo-inner flip reveal">
+    <div>
+      <span class="eyebrow">Step 02 — Move</span>
+      <h2 class="sec-title">コマを動かす</h2>
+      <p class="sec-body">
+        コマは上下左右に<strong class="hl"> 1〜2マス</strong>移動できます。
+        L字に曲がることも、元の位置に戻ることも可能です。
+        壁や他のコマを通り抜けることはできません。
+      </p>
+      <span class="badge">L字移動・その場留まりも可</span>
+    </div>
+    <div class="demo-board-wrap">
+      <div class="mini-board">
+        <svg id="demo-move" width="308" height="308" viewBox="0 0 308 308"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════ DEMO 3: 壁 ══════════ -->
+<div class="demo-wrap">
+  <div class="demo-inner reveal">
+    <div>
+      <span class="eyebrow">Step 03 — Wall</span>
+      <h2 class="sec-title">壁を立てる</h2>
+      <p class="sec-body">
+        移動後、<strong class="hl">移動先のマスの上下左右</strong>から
+        1箇所を選んで壁を設置します。
+        壁はコマの動きを制限し、エリアを分断する要となります。
+      </p>
+      <span class="badge">移動先の周囲4方向から選択</span>
+    </div>
+    <div class="demo-board-wrap">
+      <div class="mini-board">
+        <svg id="demo-wall" width="308" height="308" viewBox="0 0 308 308"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════ DEMO 4: 勝利条件 ══════════ -->
+<div class="demo-wrap" style="background:var(--bg);">
+  <div class="demo-inner flip reveal">
+    <div>
+      <span class="eyebrow">Step 04 — Victory</span>
+      <h2 class="sec-title">領地を確定させ<br>勝利をつかめ</h2>
+      <p class="sec-body">
+        壁で仕切られたエリアに<strong class="hl">一方のコマだけ</strong>が存在するとき、
+        そのエリアは領地として確定します。
+        全エリアが確定したらゲーム終了。
+        合計マス数が多い方が勝利。同点の場合は最大エリアの広い方が勝利です。
+      </p>
+      <span class="badge">同点なら最大エリアで比較</span>
+    </div>
+    <div class="demo-board-wrap">
+      <div class="mini-board">
+        <svg id="demo-victory" width="308" height="308" viewBox="0 0 308 308"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════ TURN FLOW ══════════ -->
+<section class="section reveal">
+  <span class="eyebrow">Turn Flow</span>
+  <h2 class="sec-title">1ターンの流れ</h2>
+  <p class="sec-body">各ターンで行う操作はシンプル。この繰り返しの中に奥深い戦略が生まれます。</p>
+  <div class="flow-list">
+    <div class="flow-item">
+      <div class="flow-icon">🎯</div>
+      <div>
+        <p class="flow-title">① コマを選ぶ</p>
+        <p class="flow-desc">自分のコマを1つ選択します。どのコマを動かすかが戦略の起点です。</p>
+      </div>
+    </div>
+    <div class="flow-item">
+      <div class="flow-icon">🚶</div>
+      <div>
+        <p class="flow-title">② 移動先を選ぶ</p>
+        <p class="flow-desc">1〜2マス移動。L字移動も元の位置に戻る「その場留まり」も有効です。壁や他コマは通り抜けられません。</p>
+      </div>
+    </div>
+    <div class="flow-item">
+      <div class="flow-icon">🧱</div>
+      <div>
+        <p class="flow-title">③ 壁を設置する</p>
+        <p class="flow-desc">移動先マスの上下左右いずれかに壁を1枚設置します。この壁が領地を生み出す鍵です。</p>
+      </div>
+    </div>
+    <div class="flow-item">
+      <div class="flow-icon">⚡</div>
+      <div>
+        <p class="flow-title">④ 相手のターンへ</p>
+        <p class="flow-desc">同じ操作を交互に繰り返します。全エリアが確定した瞬間にゲーム終了です。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════ SCORING ══════════ -->
+<section class="section reveal" style="padding-top:20px; padding-bottom:100px;">
+  <span class="eyebrow">Scoring</span>
+  <h2 class="sec-title">スコアの数え方</h2>
+  <p class="sec-body">確定した領地のマス数を合計します。広い領地を多く確保した方が勝者です。</p>
+  <div class="score-compare">
+    <div class="score-box">
+      <div class="score-num" style="color:var(--p1);">22</div>
+      <div class="score-lbl" style="color:var(--p1);">🔴 P1 — 勝利</div>
+    </div>
+    <div class="vs-text">VS</div>
+    <div class="score-box">
+      <div class="score-num" style="color:var(--p2);">19</div>
+      <div class="score-lbl" style="color:var(--p2);">🔵 P2</div>
+    </div>
+  </div>
+  <p style="text-align:center;margin-top:18px;font-size:12px;color:var(--text-mid);">
+    ※ 合計が同点の場合、最大エリアが広いプレイヤーが勝利します
+  </p>
+</section>
+
+
+<!-- ══════════ CTA ══════════ -->
+<div class="cta-section" id="play">
+  <h2 class="cta-title reveal">さあ、対局を始めよう。</h2>
+  <p class="cta-sub reveal d1">2人用 · ブラウザで今すぐプレイ · インストール不要</p>
+  <a href="https://kitchacky.github.io/Wall-Igo/wall-igo-ai.html" class="cta-btn reveal d2">
+    プレイする <span class="cta-arrow">→</span>
+  </a>
+</div>
+
+
+<footer>
+  <p>壁囲碁 — The Devil's Plan オリジナルゲーム | ファンメイド非公式サイト</p>
+</footer>
+
+
+<script>
+// ─── SVG ユーティリティ ───
+const NS = 'http://www.w3.org/2000/svg';
+const CS = 44; // セルサイズ
+const WT = 5;  // 壁の太さ
+const PR = 13; // コマ半径
+
+const C = {
+  cell:   '#091220',
+  cellSel:'#0e1e34',
+  grid:   '#122030',
+  p1:     '#d45068',
+  p1g:    'rgba(212,80,104,0.55)',
+  p2:     '#2ab4e8',
+  p2g:    'rgba(42,180,232,0.55)',
+  wall:   '#a8c0d8',
+  wallG:  'rgba(168,192,216,0.45)',
+  reach:  'rgba(42,143,212,0.18)',
+  reachS: '#2a8fd4',
+  p1area: 'rgba(212,80,104,0.82)',
+  p2area: 'rgba(42,180,232,0.82)',
+};
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function drawGrid(svg, n) {
+  const g = el('g', {}, svg);
+  for (let i = 0; i <= n; i++) {
+    el('line', {x1:i*CS,y1:0,x2:i*CS,y2:n*CS,stroke:C.grid,'stroke-width':1}, g);
+    el('line', {x1:0,y1:i*CS,x2:n*CS,y2:i*CS,stroke:C.grid,'stroke-width':1}, g);
+  }
+}
+
+function drawCells(svg, n, highlights=[]) {
+  const g = el('g', {}, svg);
+  for (let r=0; r<n; r++) for (let c=0; c<n; c++) {
+    const hl = highlights.find(h=>h.r===r&&h.c===c);
+    el('rect', {x:c*CS+1,y:r*CS+1,width:CS-2,height:CS-2,
+      fill:hl?hl.color:C.cell, rx:2}, g);
+  }
+}
+
+function drawPiece(parent, r, c, color, glow) {
+  const cx=c*CS+CS/2, cy=r*CS+CS/2;
+  const circle = el('circle', {cx,cy,r:PR,fill:color}, parent);
+  circle.style.filter = `drop-shadow(0 0 5px ${glow})`;
+  el('circle', {cx:cx-4,cy:cy-4,r:4,fill:'rgba(255,255,255,0.18)'}, parent);
+}
+
+function drawWall(parent, wr, wc, wtype, color=C.wall, glow=C.wallG) {
+  let rect;
+  if (wtype==='right') {
+    rect = el('rect', {x:(wc+1)*CS-WT/2,y:wr*CS+2,width:WT,height:CS-4,fill:color,rx:2}, parent);
+  } else {
+    rect = el('rect', {x:wc*CS+2,y:(wr+1)*CS-WT/2,width:CS-4,height:WT,fill:color,rx:2}, parent);
+  }
+  rect.style.filter = `drop-shadow(0 0 4px ${glow})`;
+  return rect;
+}
+
+function drawAreaFill(parent, cells, color) {
+  cells.forEach(([r,c]) => el('rect',{x:c*CS,y:r*CS,width:CS,height:CS,fill:color}, parent));
+}
+
+// ─── デモ1: セットアップ ───
+(function() {
+  const svg = document.getElementById('demo-setup');
+  const n = 7;
+  // エリア
+  const areaG = el('g',{},svg);
+  drawCells(svg, n);
+  drawGrid(svg, n);
+  const pieceG = el('g',{},svg);
+
+  // 初期コマ
+  const init = [{r:1,c:1,p:'p1'},{r:5,c:5,p:'p1'},{r:1,c:5,p:'p2'},{r:5,c:1,p:'p2'}];
+  init.forEach(({r,c,p}) => drawPiece(pieceG,r,c,p==='p1'?C.p1:C.p2,p==='p1'?C.p1g:C.p2g));
+
+  // 追加コマをアニメーション
+  const addG = el('g',{},svg);
+  const adds = [{r:2,c:2,p:'p1'},{r:4,c:4,p:'p2'},{r:3,c:1,p:'p2'},{r:3,c:5,p:'p1'}];
+  let idx = 0;
+
+  function next() {
+    if (idx < adds.length) {
+      const {r,c,p} = adds[idx];
+      const g = el('g',{},addG);
+      const cx=c*CS+CS/2, cy=r*CS+CS/2;
+      const circle = el('circle',{cx,cy,r:PR,fill:p==='p1'?C.p1:C.p2},g);
+      circle.style.filter=`drop-shadow(0 0 5px ${p==='p1'?C.p1g:C.p2g})`;
+      circle.style.animation='piecePop .35s ease forwards';
+      el('circle',{cx:cx-4,cy:cy-4,r:4,fill:'rgba(255,255,255,0.18)'},g);
+      idx++;
+      setTimeout(next, 700);
+    } else {
+      setTimeout(() => {
+        while(addG.firstChild) addG.removeChild(addG.firstChild);
+        idx = 0;
+        setTimeout(next, 500);
+      }, 2200);
+    }
+  }
+  setTimeout(next, 800);
+})();
+
+// ─── デモ2: 移動 ───
+(function() {
+  const svg = document.getElementById('demo-move');
+  const n = 7;
+
+  // 簡易壁データ
+  const walls = Array.from({length:n},()=>Array.from({length:n},()=>({right:false,bottom:false})));
+  walls[1][3].right = true;
+  walls[3][2].bottom = true;
+  walls[2][4].bottom = true;
+
+  // 盤面
+  const selR=3, selC=3;
+  drawCells(svg, n, [{r:selR,c:selC,color:C.cellSel}]);
+
+  // 既存の壁（グリッドの前に）
+  const wallG = el('g',{},svg);
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    if(walls[r][c].right&&c<n-1) drawWall(wallG,r,c,'right');
+    if(walls[r][c].bottom&&r<n-1) drawWall(wallG,r,c,'bottom');
+  }
+  drawGrid(svg, n);
+
+  // 移動候補マーカー（静的・控えめ）
+  // 選択コマ(3,3)から1-2マス移動できる全マス＋L字
+  const reachG = el('g',{},svg);
+  const reaches = [
+    {r:2,c:3},{r:1,c:3},         // 上1, 上2
+    {r:4,c:3},{r:5,c:3},         // 下1, 下2
+    {r:3,c:2},{r:3,c:1},         // 左1, 左2
+    {r:3,c:4},{r:3,c:5},         // 右1, 右2
+    {r:2,c:2},{r:2,c:4},         // L字（上経由）
+    {r:4,c:2},{r:4,c:4},         // L字（下経由）
+  ];
+  reaches.forEach(({r,c}) => {
+    el('circle',{cx:c*CS+CS/2,cy:r*CS+CS/2,r:9,
+      fill:C.reach,stroke:C.reachS,'stroke-width':1.2}, reachG);
+  });
+
+  // コマ
+  const pieceG = el('g',{},svg);
+  const board = [
+    {r:1,c:1,p:'p1'},{r:5,c:5,p:'p1'},{r:3,c:3,p:'p1'},{r:2,c:6,p:'p1'},
+    {r:1,c:5,p:'p2'},{r:5,c:1,p:'p2'},{r:4,c:5,p:'p2'},{r:6,c:2,p:'p2'},
+  ];
+  board.forEach(({r,c,p}) => {
+    const isSel=r===selR&&c===selC;
+    if(isSel){
+      const cx=c*CS+CS/2,cy=r*CS+CS/2;
+      el('circle',{cx,cy,r:PR+6,fill:'none',stroke:C.p1,'stroke-width':1.5,'stroke-dasharray':'4 3',opacity:.6},pieceG);
+    }
+    drawPiece(pieceG,r,c,p==='p1'?C.p1:C.p2,p==='p1'?C.p1g:C.p2g);
+  });
+
+  // 矢印（フェードイン・アウトで順番に表示）
+  const arrowG = el('g',{},svg);
+  const arrows = [
+    {tr:2,tc:3},{tr:5,tc:3},{tr:3,tc:1},{tr:3,tc:5},{tr:2,tc:4},{tr:4,tc:2}
+  ];
+  let ai = 0;
+  function showArrow() {
+    while(arrowG.firstChild) arrowG.removeChild(arrowG.firstChild);
+    const {tr,tc} = arrows[ai%arrows.length];
+    const fx=selC*CS+CS/2, fy=selR*CS+CS/2;
+    const tx=tc*CS+CS/2,   ty=tr*CS+CS/2;
+    const dx=tx-fx, dy=ty-fy, len=Math.sqrt(dx*dx+dy*dy);
+    const ux=dx/len, uy=dy/len;
+    const ox=fx+ux*(PR+2), oy=fy+uy*(PR+2);
+    const ex=tx-ux*(PR+2), ey=ty-uy*(PR+2);
+    const g = el('g',{opacity:0},arrowG);
+    el('line',{x1:ox,y1:oy,x2:ex,y2:ey,stroke:C.reachS,'stroke-width':1.8,'stroke-dasharray':'5 3'},g);
+    el('polygon',{
+      points:`${ex},${ey} ${ex-ux*9+uy*5},${ey-uy*9-ux*5} ${ex-ux*9-uy*5},${ey-uy*9+ux*5}`,
+      fill:C.reachS},g);
+    // フェードイン → フェードアウト
+    let op = 0;
+    const fadeIn  = setInterval(()=>{ op=Math.min(1,op+0.08); g.setAttribute('opacity',op); if(op>=1) clearInterval(fadeIn); }, 30);
+    setTimeout(()=>{
+      const fadeOut = setInterval(()=>{ op=Math.max(0,op-0.06); g.setAttribute('opacity',op); if(op<=0){ clearInterval(fadeOut); ai++; showArrow(); } }, 30);
+    }, 1200);
+  }
+  setTimeout(showArrow, 600);
+})();
+
+// ─── デモ3: 壁の設置 ───
+(function() {
+  const svg = document.getElementById('demo-wall');
+  const n = 7;
+
+  const walls = Array.from({length:n},()=>Array.from({length:n},()=>({right:false,bottom:false})));
+  walls[1][2].bottom=true; walls[2][4].right=true; walls[3][1].bottom=true; walls[0][4].right=true;
+
+  const movedR=3, movedC=3;
+  drawCells(svg, n, [{r:movedR,c:movedC,color:'rgba(42,143,212,0.1)'}]);
+
+  const wallG = el('g',{},svg);
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    if(walls[r][c].right&&c<n-1) drawWall(wallG,r,c,'right');
+    if(walls[r][c].bottom&&r<n-1) drawWall(wallG,r,c,'bottom');
+  }
+  drawGrid(svg, n);
+
+  const pieceG = el('g',{},svg);
+  const board2 = [
+    {r:1,c:1,p:'p1'},{r:3,c:3,p:'p1'},{r:5,c:5,p:'p1'},{r:2,c:5,p:'p1'},
+    {r:1,c:5,p:'p2'},{r:5,c:1,p:'p2'},{r:4,c:3,p:'p2'},{r:6,c:2,p:'p2'},
+  ];
+  // 念のため手動で設定
+  [{r:1,c:1,p:'p1'},{r:3,c:3,p:'p1'},{r:5,c:5,p:'p1'},{r:2,c:5,p:'p1'},
+   {r:1,c:5,p:'p2'},{r:5,c:1,p:'p2'},{r:4,c:3,p:'p2'},{r:6,c:2,p:'p2'}]
+  .forEach(({r,c,p}) => {
+    const isSel=r===movedR&&c===movedC;
+    if(isSel){
+      const cx=c*CS+CS/2,cy=r*CS+CS/2;
+      el('circle',{cx,cy,r:PR+6,fill:'none',stroke:C.p1,'stroke-width':1.5,'stroke-dasharray':'4 3',opacity:.6},pieceG);
+    }
+    drawPiece(pieceG,r,c,p==='p1'?C.p1:C.p2,p==='p1'?C.p1g:C.p2g);
+  });
+
+  // 壁設置オプションを順番にフェードイン・アウト
+  const newWallG = el('g',{},svg);
+  const opts = [
+    {wr:movedR-1,wc:movedC,wtype:'bottom'},
+    {wr:movedR,wc:movedC,wtype:'bottom'},
+    {wr:movedR,wc:movedC-1,wtype:'right'},
+    {wr:movedR,wc:movedC,wtype:'right'},
+  ].filter(o=>{
+    if(o.wtype==='right'&&(o.wc<0||o.wc>=n-1)) return false;
+    if(o.wtype==='bottom'&&(o.wr<0||o.wr>=n-1)) return false;
+    return true;
+  });
+
+  let wi=0;
+  function showWall() {
+    while(newWallG.firstChild) newWallG.removeChild(newWallG.firstChild);
+    const opt = opts[wi%opts.length];
+
+    // 他のオプション：薄く常時表示
+    opts.forEach((o,i)=>{
+      if(i===wi%opts.length) return;
+      const r=drawWall(newWallG,o.wr,o.wc,o.wtype,'rgba(168,192,216,0.22)','transparent');
+      r.style.filter='none';
+    });
+
+    // 選択中：フェードイン
+    const activeEl = drawWall(newWallG,opt.wr,opt.wc,opt.wtype,C.wall,C.wallG);
+    let op=0;
+    const fadeIn=setInterval(()=>{ op=Math.min(1,op+0.07); activeEl.setAttribute('opacity',op); if(op>=1) clearInterval(fadeIn); },30);
+    setTimeout(()=>{
+      const fadeOut=setInterval(()=>{ op=Math.max(0,op-0.06); activeEl.setAttribute('opacity',op); if(op<=0){ clearInterval(fadeOut); wi++; showWall(); } },30);
+    },1300);
+  }
+  setTimeout(showWall, 400);
+})();
+
+// ─── デモ4: 領地確定（4-5エリアの現実的な決着）───
+(function() {
+  const svg = document.getElementById('demo-victory');
+  const n = 7;
+
+  // 壁で盤面を5つのエリアに分割
+  // エリアA: P1領地 上左 (r0-1, c0-2) = 6マス
+  // エリアB: P2領地 上右 (r0-2, c4-6) = 9マス
+  // エリアC: P1領地 左下 (r4-6, c0-2) = 9マス
+  // エリアD: P2領地 右下 (r5-6, c5-6) = 4マス
+  // エリアE: 中央混在 (残り) = 21マス → P1が多くP1領地
+
+  const walls = Array.from({length:n},()=>Array.from({length:n},()=>({right:false,bottom:false})));
+
+  // エリアAとC・中央を分ける壁（列2の右）
+  walls[0][2].right=true; walls[1][2].right=true;
+  // エリアAとBを分ける壁（行2の下 c0-2）
+  walls[1][0].bottom=true; walls[1][1].bottom=true; walls[1][2].bottom=true;
+  // エリアBと中央を分ける壁（列3の右 r0-2）
+  walls[0][3].right=true; walls[1][3].right=true; walls[2][3].right=true;
+  // エリアCと中央を分ける壁（行3の下 c0-2）
+  walls[3][0].bottom=true; walls[3][1].bottom=true; walls[3][2].bottom=true;
+  // エリアCの右側
+  walls[4][2].right=true; walls[5][2].right=true; walls[6][2].right=true;
+  // エリアDと中央を分ける壁
+  walls[4][4].right=true; walls[5][4].right=true; walls[6][4].right=true;
+  walls[4][4].bottom=true; walls[4][5].bottom=true; walls[4][6].bottom=true;
+
+  // 各エリアのセル
+  const areaA=[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]]; // P1: 6マス
+  const areaB=[[0,4],[0,5],[0,6],[1,4],[1,5],[1,6],[2,4],[2,5],[2,6]]; // P2: 9マス
+  const areaC=[[4,0],[4,1],[4,2],[5,0],[5,1],[5,2],[6,0],[6,1],[6,2]]; // P1: 9マス
+  const areaD=[[5,5],[5,6],[6,5],[6,6]]; // P2: 4マス
+
+  const areaG = el('g',{},svg);
+  drawAreaFill(areaG, areaA, C.p1area);
+  drawAreaFill(areaG, areaB, C.p2area);
+  drawAreaFill(areaG, areaC, C.p1area);
+  drawAreaFill(areaG, areaD, C.p2area);
+
+  drawCells(svg, n);
+
+  const wallG = el('g',{},svg);
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    if(walls[r][c].right&&c<n-1) drawWall(wallG,r,c,'right');
+    if(walls[r][c].bottom&&r<n-1) drawWall(wallG,r,c,'bottom');
+  }
+  drawGrid(svg, n);
+
+  // コマ配置（各エリアにバラけて配置）
+  const pieceG = el('g',{},svg);
+  [
+    {r:0,c:1,p:'p1'}, // エリアA
+    {r:1,c:0,p:'p1'}, // エリアA
+    {r:5,c:1,p:'p1'}, // エリアC
+    {r:6,c:0,p:'p1'}, // エリアC
+    {r:1,c:5,p:'p2'}, // エリアB
+    {r:0,c:6,p:'p2'}, // エリアB
+    {r:6,c:5,p:'p2'}, // エリアD
+    {r:5,c:6,p:'p2'}, // エリアD
+  ].forEach(({r,c,p}) => drawPiece(pieceG,r,c,p==='p1'?C.p1:C.p2,p==='p1'?C.p1g:C.p2g));
+
+  // スコアラベル
+  const lblG = el('g',{},svg);
+  // エリアA: P1 6マス
+  const tA=el('text',{x:1*CS+CS/2,y:0.5*CS+5,'text-anchor':'middle','font-size':11,'font-weight':'700',
+    fill:'rgba(255,190,190,0.9)',style:'filter:drop-shadow(0 0 3px #000)'},lblG);
+  tA.textContent='6';
+  // エリアB: P2 9マス
+  const tB=el('text',{x:5*CS+CS/2,y:1*CS+CS/2+5,'text-anchor':'middle','font-size':11,'font-weight':'700',
+    fill:'rgba(170,225,255,0.9)',style:'filter:drop-shadow(0 0 3px #000)'},lblG);
+  tB.textContent='9';
+  // エリアC: P1 9マス
+  const tC=el('text',{x:1*CS+CS/2,y:5*CS+CS/2+5,'text-anchor':'middle','font-size':11,'font-weight':'700',
+    fill:'rgba(255,190,190,0.9)',style:'filter:drop-shadow(0 0 3px #000)'},lblG);
+  tC.textContent='9';
+  // エリアD: P2 4マス
+  const tD=el('text',{x:5.5*CS+CS/2,y:5.5*CS+5,'text-anchor':'middle','font-size':11,'font-weight':'700',
+    fill:'rgba(170,225,255,0.9)',style:'filter:drop-shadow(0 0 3px #000)'},lblG);
+  tD.textContent='4';
+})();
+
+// ─── スクロールフェードイン ───
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
